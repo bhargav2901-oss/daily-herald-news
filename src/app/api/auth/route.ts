@@ -20,6 +20,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid password' }, { status: 401 });
     }
 
+    const isHttps =
+      request.headers.get('x-forwarded-proto') === 'https' ||
+      new URL(request.url).protocol === 'https:';
+
     const token = createSessionTokenValue();
     const response = NextResponse.json({ authenticated: true });
     response.cookies.set(ADMIN_COOKIE_NAME, token, {
@@ -27,7 +31,7 @@ export async function POST(request: Request) {
       sameSite: 'lax',
       path: '/',
       maxAge: 7 * 24 * 60 * 60,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttps,
     });
     return response;
   } catch {

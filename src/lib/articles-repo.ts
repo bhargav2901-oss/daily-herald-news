@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -40,9 +41,15 @@ function getLocalDbPath(): string {
   return path.join(process.cwd(), 'data', 'db.json');
 }
 
+function getTmpFallbackPath(): string {
+  return path.join(os.tmpdir(), 'daily-herald-db.json');
+}
+
 async function readLocalDb(): Promise<LocalDbSchema> {
   const dbPath = getLocalDbPath();
-  const candidates = [dbPath, path.join('/tmp', 'daily-herald-db.json')];
+  const candidates = process.env.LOCAL_DB_PATH
+    ? [dbPath]
+    : [getTmpFallbackPath(), dbPath];
   for (const candidate of candidates) {
     try {
       const raw = await fs.readFile(/*turbopackIgnore: true*/ candidate, 'utf-8');
@@ -73,7 +80,8 @@ async function writeLocalDb(data: LocalDbSchema): Promise<void> {
   } catch (err: unknown) {
     const code = (err as NodeJS.ErrnoException)?.code;
     if (code === 'EROFS' || code === 'EACCES') {
-      const tmpPath = path.join('/tmp', 'daily-herald-db.json');
+      const tmpPath = getTmpFallbackPath();
+      await fs.mkdir(path.dirname(tmpPath), { recursive: true });
       await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
       return;
     }
@@ -346,8 +354,11 @@ export async function updateArticle(id: string, patch: Partial<ArticleInput>): P
 export async function deleteArticle(id: string): Promise<boolean> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseClient();
-    const { error } = await supabase.from('articles').delete().eq('id', id);
-    return !error;
+    const { data, error } = await supabase.from('articles').delete().eq('id', id).select('id');
+    if (error) {
+      throw new Error(`Supabase delete failed: ${error.message}`);
+    }
+    return Array.isArray(data) && data.length > 0;
   }
 
   const db = await readLocalDb();
@@ -396,7 +407,7 @@ export async function updateSiteSettings(patch: Partial<SiteSettings>): Promise<
 
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseClient();
-    await supabase.from('site_settings').upsert({
+    const { error } = await supabase.from('site_settings').upsert({
       id: 1,
       site_name: next.siteName,
       tagline: next.tagline,
@@ -408,6 +419,9 @@ export async function updateSiteSettings(patch: Partial<SiteSettings>): Promise<
       ad_slots: next.adSlots,
       updated_at: new Date().toISOString(),
     });
+    if (error) {
+      throw new Error(`Supabase settings update failed: ${error.message}`);
+    }
     return next;
   }
 
@@ -435,7 +449,7 @@ export async function recordPageView(
 
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseClient();
-    await supabase.from('page_views').insert({
+    const { error: insertError } = await supabase.from('page_views').insert({
       id: event.id,
       visitor_id: event.visitorId,
       path: event.path,
@@ -448,14 +462,20 @@ export async function recordPageView(
       city: event.city,
       created_at: event.createdAt,
     });
+    if (insertError) {
+      console.error('Supabase page_views insert failed:', insertError.message);
+    }
 
     if (event.articleSlug) {
       const existing = await getArticleBySlug(event.articleSlug, true);
       if (existing) {
-        await supabase
+        const { error: viewUpdateError } = await supabase
           .from('articles')
           .update({ views: existing.views + 1 })
           .eq('id', existing.id);
+        if (viewUpdateError) {
+          console.error('Supabase article views update failed:', viewUpdateError.message);
+        }
       }
     }
     return event;
