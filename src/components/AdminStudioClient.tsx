@@ -969,19 +969,24 @@ export function AdminStudioClient({
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-navy)] mb-4">
                       Last 7 Days Traffic
                     </h3>
-                    <div className="flex items-end gap-2 h-36 border-b border-[var(--rule-hairline)] pb-2">
+                    <div className="flex items-end gap-2 h-40 border-b border-[var(--rule-hairline)] pb-2">
                       {(() => {
                         const maxViews = Math.max(1, ...analytics.dailySeries.map((d) => d.views));
                         return analytics.dailySeries.map((day) => {
-                          const heightPct = Math.max(8, Math.round((day.views / maxViews) * 100));
+                          const barPx = day.views === 0 ? 4 : Math.max(12, Math.round((day.views / maxViews) * 96));
                           return (
-                            <div key={day.date} className="flex-1 flex flex-col items-center gap-1">
+                            <div
+                              key={day.date}
+                              className="flex-1 h-full flex flex-col items-center justify-end gap-1"
+                            >
                               <span className="text-[11px] font-bold text-[var(--ink-primary)]">
                                 {day.views}
                               </span>
                               <div
-                                className="w-full max-w-[32px] bg-[var(--brand-navy)] rounded-t"
-                                style={{ height: `${heightPct}%` }}
+                                className={`w-full max-w-[32px] rounded-t ${
+                                  day.views === 0 ? 'bg-slate-200' : 'bg-[var(--brand-navy)]'
+                                }`}
+                                style={{ height: `${barPx}px` }}
                                 title={`${day.date}: ${day.views} views`}
                               />
                               <span className="text-[10px] text-[var(--ink-muted)]">
