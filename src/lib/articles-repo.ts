@@ -68,7 +68,11 @@ async function readLocalDb(): Promise<LocalDbSchema> {
     settings: { ...DEFAULT_SITE_SETTINGS },
     pageViews: [...SEED_PAGE_VIEWS],
   };
-  await writeLocalDb(initial);
+  try {
+    await writeLocalDb(initial);
+  } catch {
+    // Ignore write failure on strictly read-only filesystems
+  }
   return initial;
 }
 
@@ -79,7 +83,7 @@ async function writeLocalDb(data: LocalDbSchema): Promise<void> {
     await fs.writeFile(/*turbopackIgnore: true*/ dbPath, JSON.stringify(data, null, 2), 'utf-8');
   } catch (err: unknown) {
     const code = (err as NodeJS.ErrnoException)?.code;
-    if (code === 'EROFS' || code === 'EACCES') {
+    if (code === 'EROFS' || code === 'EACCES' || code === 'EPERM' || code === 'ENOENT') {
       const tmpPath = getTmpFallbackPath();
       await fs.mkdir(path.dirname(tmpPath), { recursive: true });
       await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
@@ -373,21 +377,26 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
-    if (!error && data) {
-      return {
-        siteName: String(data.site_name || DEFAULT_SITE_SETTINGS.siteName),
-        tagline: String(data.tagline || DEFAULT_SITE_SETTINGS.tagline),
-        edition: String(data.edition || DEFAULT_SITE_SETTINGS.edition),
-        adsenseEnabled: Boolean(data.adsense_enabled ?? true),
-        adsenseClientId: String(data.adsense_client_id || DEFAULT_SITE_SETTINGS.adsenseClientId),
-        gaMeasurementId: String(data.ga_measurement_id || DEFAULT_SITE_SETTINGS.gaMeasurementId),
-        adsTxtContent: String(data.ads_txt_content || DEFAULT_SITE_SETTINGS.adsTxtContent),
-        adSlots: {
-          ...DEFAULT_SITE_SETTINGS.adSlots,
-          ...((data.ad_slots as Partial<SiteSettings['adSlots']>) || {}),
-        },
-      };
+    if (error) {
+      console.error('Supabase getSiteSettings failed:', error.message);
+      return { ...DEFAULT_SITE_SETTINGS };
     }
+    if (!data) {
+      return { ...DEFAULT_SITE_SETTINGS };
+    }
+    return {
+      siteName: String(data.site_name || DEFAULT_SITE_SETTINGS.siteName),
+      tagline: String(data.tagline || DEFAULT_SITE_SETTINGS.tagline),
+      edition: String(data.edition || DEFAULT_SITE_SETTINGS.edition),
+      adsenseEnabled: Boolean(data.adsense_enabled ?? true),
+      adsenseClientId: String(data.adsense_client_id || DEFAULT_SITE_SETTINGS.adsenseClientId),
+      gaMeasurementId: String(data.ga_measurement_id || DEFAULT_SITE_SETTINGS.gaMeasurementId),
+      adsTxtContent: String(data.ads_txt_content || DEFAULT_SITE_SETTINGS.adsTxtContent),
+      adSlots: {
+        ...DEFAULT_SITE_SETTINGS.adSlots,
+        ...((data.ad_slots as Partial<SiteSettings['adSlots']>) || {}),
+      },
+    };
   }
 
   const db = await readLocalDb();
