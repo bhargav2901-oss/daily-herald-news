@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <rect width="1200" height="675" fill="#14332a"/>
+  <g stroke="#235345" stroke-width="1">
+    <line x1="80" y1="200" x2="1120" y2="200"/>
+    <line x1="80" y1="320" x2="1120" y2="320"/>
+    <line x1="80" y1="440" x2="1120" y2="440"/>
+    <line x1="80" y1="560" x2="1120" y2="560"/>
+  </g>
+  <g fill="#2f855a" opacity="0.65">
+    <rect x="140" y="420" width="60" height="140"/>
+    <rect x="250" y="370" width="60" height="190"/>
+    <rect x="360" y="390" width="60" height="170"/>
+    <rect x="470" y="310" width="60" height="250"/>
+    <rect x="580" y="280" width="60" height="280"/>
+    <rect x="690" y="240" width="60" height="320"/>
+    <rect x="800" y="210" width="60" height="350"/>
+    <rect x="910" y="180" width="60" height="380"/>
+  </g>
+  <polyline points="170,400 280,350 390,370 500,290 610,255 720,220 830,190 940,155 1060,130" fill="none" stroke="#f6e05e" stroke-width="5"/>
+  <text x="64" y="96" fill="#9ae6b4" font-family="Georgia, serif" font-size="22" letter-spacing="4">MARKETS &amp; ECONOMY</text>
+  <text x="64" y="144" fill="#ffffff" font-family="Georgia, serif" font-size="42" font-weight="bold">Capital Flows &amp; Manufacturing Growth</text>
+</svg>

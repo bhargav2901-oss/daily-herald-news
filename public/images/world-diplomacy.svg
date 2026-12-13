@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <rect width="1200" height="675" fill="#162436"/>
+  <g fill="none" stroke="#315273" stroke-width="1.5">
+    <circle cx="600" cy="360" r="220"/>
+    <ellipse cx="600" cy="360" rx="115" ry="220"/>
+    <ellipse cx="600" cy="360" rx="220" ry="80"/>
+    <line x1="380" y1="360" x2="820" y2="360"/>
+    <line x1="600" y1="140" x2="600" y2="580"/>
+  </g>
+  <path d="M180 420 Q420 260 600 360 T1020 300" fill="none" stroke="#e53e3e" stroke-width="3" stroke-dasharray="8 6"/>
+  <circle cx="180" cy="420" r="8" fill="#fc8181"/>
+  <circle cx="600" cy="360" r="8" fill="#fc8181"/>
+  <circle cx="1020" cy="300" r="8" fill="#fc8181"/>
+  <text x="64" y="96" fill="#a0aec0" font-family="Georgia, serif" font-size="22" letter-spacing="4">GLOBAL AFFAIRS DESK</text>
+  <text x="64" y="144" fill="#ffffff" font-family="Georgia, serif" font-size="42" font-weight="bold">Trade Corridors &amp; Summit Diplomacy</text>
+</svg>
