@@ -75,8 +75,37 @@ export interface SiteSettings {
   edition: string;
   adsenseEnabled: boolean;
   adsenseClientId: string;
+  gaMeasurementId: string;
   adsTxtContent: string;
   adSlots: Record<AdSlotKey, string>;
+}
+
+export type DeviceCategory = 'Mobile' | 'Desktop' | 'Tablet';
+
+export interface PageViewEvent {
+  id: string;
+  visitorId: string;
+  path: string;
+  articleSlug?: string;
+  articleTitle?: string;
+  device: DeviceCategory;
+  browser: string;
+  source: string;
+  country: string;
+  city: string;
+  createdAt: string;
+}
+
+export interface AnalyticsSummary {
+  totalViews: number;
+  uniqueVisitors: number;
+  todayViews: number;
+  todayUnique: number;
+  deviceBreakdown: Array<{ label: string; count: number }>;
+  sourceBreakdown: Array<{ label: string; count: number }>;
+  countryBreakdown: Array<{ label: string; count: number }>;
+  dailySeries: Array<{ date: string; views: number }>;
+  recentVisits: PageViewEvent[];
 }
 
 export interface CategoryMeta {

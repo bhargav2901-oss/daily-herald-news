@@ -2,13 +2,22 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Article, ArticleInput, ArticleQuery, SiteSettings } from '@/types/news';
+import type {
+  AnalyticsSummary,
+  Article,
+  ArticleInput,
+  ArticleQuery,
+  PageViewEvent,
+  SiteSettings,
+} from '@/types/news';
 import { createSlug, estimateReadingTime } from '@/lib/article-utils';
-import { DEFAULT_SITE_SETTINGS, SEED_ARTICLES } from '@/lib/seed-data';
+import { aggregateAnalytics } from '@/lib/analytics-utils';
+import { DEFAULT_SITE_SETTINGS, SEED_ARTICLES, SEED_PAGE_VIEWS } from '@/lib/seed-data';
 
 interface LocalDbSchema {
   articles: Article[];
   settings: SiteSettings;
+  pageViews: PageViewEvent[];
 }
 
 function isSupabaseConfigured(): boolean {
@@ -41,6 +50,7 @@ async function readLocalDb(): Promise<LocalDbSchema> {
       return {
         articles: Array.isArray(parsed.articles) ? parsed.articles : [...SEED_ARTICLES],
         settings: parsed.settings ? { ...DEFAULT_SITE_SETTINGS, ...parsed.settings } : { ...DEFAULT_SITE_SETTINGS },
+        pageViews: Array.isArray(parsed.pageViews) ? parsed.pageViews : [...SEED_PAGE_VIEWS],
       };
     } catch {
       // try next candidate
@@ -49,6 +59,7 @@ async function readLocalDb(): Promise<LocalDbSchema> {
   const initial: LocalDbSchema = {
     articles: [...SEED_ARTICLES],
     settings: { ...DEFAULT_SITE_SETTINGS },
+    pageViews: [...SEED_PAGE_VIEWS],
   };
   await writeLocalDb(initial);
   return initial;
@@ -358,6 +369,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
         edition: String(data.edition || DEFAULT_SITE_SETTINGS.edition),
         adsenseEnabled: Boolean(data.adsense_enabled ?? true),
         adsenseClientId: String(data.adsense_client_id || DEFAULT_SITE_SETTINGS.adsenseClientId),
+        gaMeasurementId: String(data.ga_measurement_id || DEFAULT_SITE_SETTINGS.gaMeasurementId),
         adsTxtContent: String(data.ads_txt_content || DEFAULT_SITE_SETTINGS.adsTxtContent),
         adSlots: {
           ...DEFAULT_SITE_SETTINGS.adSlots,
@@ -391,6 +403,7 @@ export async function updateSiteSettings(patch: Partial<SiteSettings>): Promise<
       edition: next.edition,
       adsense_enabled: next.adsenseEnabled,
       adsense_client_id: next.adsenseClientId,
+      ga_measurement_id: next.gaMeasurementId,
       ads_txt_content: next.adsTxtContent,
       ad_slots: next.adSlots,
       updated_at: new Date().toISOString(),
@@ -409,4 +422,88 @@ export function getStorageModeInfo(): { mode: 'supabase' | 'local'; usingDefault
     mode: isSupabaseConfigured() ? 'supabase' : 'local',
     usingDefaultPassword: !process.env.ADMIN_PASSWORD,
   };
+}
+
+export async function recordPageView(
+  input: Omit<PageViewEvent, 'id' | 'createdAt'>,
+): Promise<PageViewEvent> {
+  const event: PageViewEvent = {
+    ...input,
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+  };
+
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseClient();
+    await supabase.from('page_views').insert({
+      id: event.id,
+      visitor_id: event.visitorId,
+      path: event.path,
+      article_slug: event.articleSlug || null,
+      article_title: event.articleTitle || null,
+      device: event.device,
+      browser: event.browser,
+      source: event.source,
+      country: event.country,
+      city: event.city,
+      created_at: event.createdAt,
+    });
+
+    if (event.articleSlug) {
+      const existing = await getArticleBySlug(event.articleSlug, true);
+      if (existing) {
+        await supabase
+          .from('articles')
+          .update({ views: existing.views + 1 })
+          .eq('id', existing.id);
+      }
+    }
+    return event;
+  }
+
+  const db = await readLocalDb();
+  if (event.articleSlug) {
+    const target = db.articles.find((a) => a.slug === event.articleSlug);
+    if (target) {
+      target.views += 1;
+      event.articleTitle = event.articleTitle || target.title;
+    }
+  }
+  db.pageViews.unshift(event);
+  if (db.pageViews.length > 2000) {
+    db.pageViews = db.pageViews.slice(0, 2000);
+  }
+  await writeLocalDb(db);
+  return event;
+}
+
+export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('page_views')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(1000);
+
+    if (!error && data) {
+      const events: PageViewEvent[] = data.map((row: Record<string, unknown>) => ({
+        id: String(row.id),
+        visitorId: String(row.visitor_id),
+        path: String(row.path),
+        articleSlug: row.article_slug ? String(row.article_slug) : undefined,
+        articleTitle: row.article_title ? String(row.article_title) : undefined,
+        device: (row.device as PageViewEvent['device']) || 'Desktop',
+        browser: String(row.browser || 'Chrome'),
+        source: String(row.source || 'Direct / Bookmark'),
+        country: String(row.country || 'Unknown'),
+        city: String(row.city || 'Unknown'),
+        createdAt: String(row.created_at),
+      }));
+      return aggregateAnalytics(events);
+    }
+  }
+
+  const db = await readLocalDb();
+  return aggregateAnalytics(db.pageViews);
 }

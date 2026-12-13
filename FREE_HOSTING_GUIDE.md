@@ -57,3 +57,14 @@
    - `ads.txt` ટેક્સ્ટ અપડેટ કરો (`/ads.txt` ઓટોમેટિક અપડેટ થઈ જશે),
    - **Save Settings** દબાવો!
 5. Google AdSense અપ્રૂવ થતાની સાથે જ બધી જગ્યાએ (Top Banner, Sidebar, In-Feed, In-Article) રિયલ એડ્સ દેખાવા લાગશે.
+
+---
+
+## Step 5: વેબસાઇટ પર કોણ આવ્યું અને કેટલા લોકો આવ્યા તે કેવી રીતે જોવું?
+
+1. **બિલ્ટ-ઇન Visitors & Analytics ડેશબોર્ડ (`/admin` → `Visitors & Analytics` ટૅબ):**
+   - તમારી વેબસાઇટમાં પહેલેથી જ બિલ્ટ-ઇન વિઝિટર ટ્રેકિંગ છે — કેટલા લોકો આવ્યા, આજે કેટલા વ્યૂઝ થયા, કયા આર્ટિકલ સૌથી વધુ વંચાયા, કયા દેશ/શહેરમાંથી આવ્યા, Mobile કે Desktop પરથી વાંચ્યું, અને Google / WhatsApp / Direct ક્યાંથી આવ્યા તે બધું અહીં દેખાશે.
+2. **Google Analytics 4 (100% ફ્રી — વિગતવાર ટ્રાફિક માટે):**
+   - [analytics.google.com](https://analytics.google.com) પર ફ્રી એકાઉન્ટ બનાવીને `G-XXXXXXXXXX` ID કોપી કરો અને `/admin` → **AdSense & Site Settings** માં પેસ્ટ કરો.
+3. **Google AdSense ડેશબોર્ડ:** કઈ એડ પર કેટલા ક્લિક્સ થયા અને કેટલી કમાણી (₹ / $) થઈ તે `adsense.google.com` પર જોવા મળશે.
+

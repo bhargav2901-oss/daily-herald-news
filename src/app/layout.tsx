@@ -9,6 +9,7 @@ import {
 } from 'next/font/google';
 import './globals.css';
 import { getSiteSettings } from '@/lib/articles-repo';
+import { PageTracker } from '@/components/PageTracker';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -80,6 +81,11 @@ export default async function RootLayout({
     /^ca-pub-\d{10,}$/.test(settings.adsenseClientId.trim()) &&
     !settings.adsenseClientId.includes('0000000000');
 
+  const validGaId =
+    settings.gaMeasurementId && /^G-[A-Z0-9]{6,}$/i.test(settings.gaMeasurementId.trim())
+      ? settings.gaMeasurementId.trim()
+      : '';
+
   return (
     <html
       lang="en"
@@ -95,6 +101,18 @@ export default async function RootLayout({
             crossOrigin="anonymous"
           />
         ) : null}
+        {validGaId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${validGaId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${validGaId}');`}
+            </Script>
+          </>
+        ) : null}
+        <PageTracker />
         {children}
       </body>
     </html>

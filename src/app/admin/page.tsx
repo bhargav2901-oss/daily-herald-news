@@ -1,5 +1,10 @@
 import type { Metadata } from 'next';
-import { getArticles, getSiteSettings, getStorageModeInfo } from '@/lib/articles-repo';
+import {
+  getAnalyticsSummary,
+  getArticles,
+  getSiteSettings,
+  getStorageModeInfo,
+} from '@/lib/articles-repo';
 import { isAdminAuthenticated } from '@/lib/auth';
 import { AdminStudioClient } from '@/components/AdminStudioClient';
 
@@ -12,10 +17,11 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   const authenticated = await isAdminAuthenticated();
-  const [settings, storageInfo, articles] = await Promise.all([
+  const [settings, storageInfo, articles, analytics] = await Promise.all([
     getSiteSettings(),
     Promise.resolve(getStorageModeInfo()),
     authenticated ? getArticles({ status: 'all' }) : Promise.resolve([]),
+    authenticated ? getAnalyticsSummary() : Promise.resolve(null),
   ]);
 
   return (
@@ -23,6 +29,7 @@ export default async function AdminPage() {
       initialAuthenticated={authenticated}
       initialArticles={articles}
       initialSettings={settings}
+      initialAnalytics={analytics}
       storageInfo={storageInfo}
     />
   );

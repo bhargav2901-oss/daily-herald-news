@@ -6,9 +6,11 @@ import path from 'node:path';
 import {
   createArticle,
   deleteArticle,
+  getAnalyticsSummary,
   getArticleBySlug,
   getArticles,
   getSiteSettings,
+  recordPageView,
   updateArticle,
   updateSiteSettings,
 } from '../src/lib/articles-repo';
@@ -94,8 +96,36 @@ test('getSiteSettings and updateSiteSettings update AdSense client and masthead 
     const updated = await updateSiteSettings({
       siteName: 'THE GUJARAT OBSERVER',
       adsenseClientId: 'ca-pub-1234567890123456',
+      gaMeasurementId: 'G-TEST123456',
     });
     assert.equal(updated.siteName, 'THE GUJARAT OBSERVER');
     assert.equal(updated.adsenseClientId, 'ca-pub-1234567890123456');
+    assert.equal(updated.gaMeasurementId, 'G-TEST123456');
+  });
+});
+
+test('recordPageView increments article views and updates analytics summary', async () => {
+  await withTempDb(async () => {
+    const beforeArticle = await getArticleBySlug('india-expands-green-energy-grid-corridor-2026');
+    assert.ok(beforeArticle);
+    const beforeViews = beforeArticle.views;
+
+    await recordPageView({
+      visitorId: 'visitor-abc',
+      path: '/article/india-expands-green-energy-grid-corridor-2026',
+      articleSlug: 'india-expands-green-energy-grid-corridor-2026',
+      device: 'Mobile',
+      browser: 'Chrome',
+      source: 'Google Search',
+      country: 'IN',
+      city: 'Vadodara',
+    });
+
+    const afterArticle = await getArticleBySlug('india-expands-green-energy-grid-corridor-2026');
+    assert.equal(afterArticle?.views, beforeViews + 1);
+
+    const summary = await getAnalyticsSummary();
+    assert.ok(summary.totalViews >= 6);
+    assert.equal(summary.recentVisits[0]?.city, 'Vadodara');
   });
 });

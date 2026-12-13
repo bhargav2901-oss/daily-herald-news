@@ -1,4 +1,4 @@
-import type { Article, SiteSettings } from '@/types/news';
+import type { Article, PageViewEvent, SiteSettings } from '@/types/news';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   siteName: 'THE DAILY HERALD',
@@ -6,6 +6,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   edition: 'India & Global Digital Edition',
   adsenseEnabled: true,
   adsenseClientId: 'ca-pub-0000000000000000',
+  gaMeasurementId: '',
   adsTxtContent:
     '# Replace pub-0000000000000000 with your Google AdSense Publisher ID\ngoogle.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0\n',
   adSlots: {
@@ -17,6 +18,72 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     mobileAnchor: '1000000006',
   },
 };
+
+export const SEED_PAGE_VIEWS: PageViewEvent[] = [
+  {
+    id: 'pv-1',
+    visitorId: 'demo-v1',
+    path: '/',
+    device: 'Mobile',
+    browser: 'Chrome',
+    source: 'Google Search',
+    country: 'IN',
+    city: 'Ahmedabad',
+    createdAt: '2026-12-13T08:15:00.000Z',
+  },
+  {
+    id: 'pv-2',
+    visitorId: 'demo-v1',
+    path: '/article/india-expands-green-energy-grid-corridor-2026',
+    articleSlug: 'india-expands-green-energy-grid-corridor-2026',
+    articleTitle: 'India Expands Inter-State Green Energy Grid to Connect 120 GW of Solar and Wind Capacity',
+    device: 'Mobile',
+    browser: 'Chrome',
+    source: 'Google Search',
+    country: 'IN',
+    city: 'Ahmedabad',
+    createdAt: '2026-12-13T08:17:00.000Z',
+  },
+  {
+    id: 'pv-3',
+    visitorId: 'demo-v2',
+    path: '/article/compound-interest-and-sip-basics-explained-gujarati',
+    articleSlug: 'compound-interest-and-sip-basics-explained-gujarati',
+    articleTitle: 'સરળ સમજૂતી: ચક્રવૃદ્ધિ વ્યાજ (Compounding) અને SIP કેવી રીતે નાની બચતને મોટા ફંડમાં બદલે છે?',
+    device: 'Mobile',
+    browser: 'Chrome',
+    source: 'WhatsApp',
+    country: 'IN',
+    city: 'Surat',
+    createdAt: '2026-12-13T07:50:00.000Z',
+  },
+  {
+    id: 'pv-4',
+    visitorId: 'demo-v3',
+    path: '/article/how-inflation-repo-rate-and-home-loan-emis-connect-explained',
+    articleSlug: 'how-inflation-repo-rate-and-home-loan-emis-connect-explained',
+    articleTitle: 'Explained: How Inflation, Central Bank Repo Rates, and Your Monthly EMI Are Connected',
+    device: 'Desktop',
+    browser: 'Edge',
+    source: 'Direct / Bookmark',
+    country: 'IN',
+    city: 'Mumbai',
+    createdAt: '2026-12-12T17:20:00.000Z',
+  },
+  {
+    id: 'pv-5',
+    visitorId: 'demo-v4',
+    path: '/article/small-language-models-run-offline-on-budget-smartphones',
+    articleSlug: 'small-language-models-run-offline-on-budget-smartphones',
+    articleTitle: 'Compact AI Models Bring Offline Voice Translation and Study Assistants to Budget Smartphones',
+    device: 'Desktop',
+    browser: 'Safari',
+    source: 'X / Twitter',
+    country: 'US',
+    city: 'San Jose',
+    createdAt: '2026-12-11T14:10:00.000Z',
+  },
+];
 
 export const SEED_ARTICLES: Article[] = [
   {

@@ -3,20 +3,26 @@
 import { useState, type FormEvent, type ChangeEvent } from 'react';
 import Link from 'next/link';
 import {
+  BarChart3,
   CheckCircle2,
   Eye,
   FileText,
+  Globe,
   Image as ImageIcon,
   Lock,
   LogOut,
+  MonitorSmartphone,
   PenSquare,
   Plus,
+  RefreshCw,
   Settings,
   Trash2,
+  Users,
 } from 'lucide-react';
 import {
   CATEGORIES,
   LANGUAGE_LABELS,
+  type AnalyticsSummary,
   type Article,
   type ArticleCategory,
   type ArticleLanguage,
@@ -28,6 +34,7 @@ interface AdminStudioClientProps {
   initialAuthenticated: boolean;
   initialArticles: Article[];
   initialSettings: SiteSettings;
+  initialAnalytics: AnalyticsSummary | null;
   storageInfo: { mode: 'supabase' | 'local'; usingDefaultPassword: boolean };
 }
 
@@ -50,6 +57,7 @@ export function AdminStudioClient({
   initialAuthenticated,
   initialArticles,
   initialSettings,
+  initialAnalytics,
   storageInfo,
 }: AdminStudioClientProps) {
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
@@ -57,9 +65,13 @@ export function AdminStudioClient({
   const [authError, setAuthError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'compose' | 'articles' | 'settings'>('compose');
+  const [activeTab, setActiveTab] = useState<'compose' | 'articles' | 'analytics' | 'settings'>(
+    'compose',
+  );
   const [articles, setArticles] = useState<Article[]>(initialArticles);
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
+  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(initialAnalytics);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Composer form state
@@ -115,6 +127,19 @@ export function AdminStudioClient({
     }
   };
 
+  const refreshAnalytics = async () => {
+    setLoadingAnalytics(true);
+    try {
+      const res = await fetch('/api/analytics');
+      if (res.ok) {
+        const data = (await res.json()) as { summary: AnalyticsSummary };
+        setAnalytics(data.summary);
+      }
+    } finally {
+      setLoadingAnalytics(false);
+    }
+  };
+
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -131,7 +156,7 @@ export function AdminStudioClient({
       }
       setAuthenticated(true);
       setPassword('');
-      await refreshArticles();
+      await Promise.all([refreshArticles(), refreshAnalytics()]);
     } finally {
       setLoggingIn(false);
     }
@@ -425,6 +450,22 @@ export function AdminStudioClient({
           >
             <FileText className="w-4 h-4" />
             <span>Manage Articles ({articles.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('analytics');
+              refreshAnalytics();
+            }}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded text-sm font-semibold cursor-pointer ${
+              activeTab === 'analytics'
+                ? 'bg-[var(--brand-navy)] text-white'
+                : 'bg-white border border-[var(--rule-hairline)] text-[var(--ink-primary)]'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            <span>Visitors &amp; Analytics</span>
           </button>
 
           <button
@@ -846,7 +887,240 @@ export function AdminStudioClient({
           </div>
         )}
 
-        {/* TAB 3: ADSENSE & SITE SETTINGS */}
+        {/* TAB 3: VISITORS & ANALYTICS */}
+        {activeTab === 'analytics' && (
+          <div className="space-y-6">
+            <div className="bg-white border border-[var(--rule-hairline)] p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-masthead text-2xl font-bold">
+                  Visitors &amp; Traffic Dashboard
+                </h2>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                  Live reader counts, top articles, devices, traffic sources (Google, WhatsApp, Direct), and visitor locations.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={refreshAnalytics}
+                disabled={loadingAnalytics}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--brand-navy)] text-white text-xs font-semibold rounded hover:bg-[var(--brand-navy-dark)] cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingAnalytics ? 'animate-spin' : ''}`} />
+                <span>{loadingAnalytics ? 'Refreshing...' : 'Refresh Live Data'}</span>
+              </button>
+            </div>
+
+            {analytics ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="bg-white border border-[var(--rule-hairline)] p-4">
+                    <div className="flex items-center justify-between text-xs uppercase tracking-wider text-[var(--ink-muted)] font-bold">
+                      <span>Total Page Views</span>
+                      <Eye className="w-4 h-4 text-[var(--brand-navy)]" />
+                    </div>
+                    <div className="mt-2 text-3xl font-extrabold font-masthead text-[var(--ink-primary)]">
+                      {analytics.totalViews.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-[var(--ink-muted)] mt-1">Recorded site visits</div>
+                  </div>
+
+                  <div className="bg-white border border-[var(--rule-hairline)] p-4">
+                    <div className="flex items-center justify-between text-xs uppercase tracking-wider text-[var(--ink-muted)] font-bold">
+                      <span>Unique Visitors</span>
+                      <Users className="w-4 h-4 text-[var(--brand-crimson)]" />
+                    </div>
+                    <div className="mt-2 text-3xl font-extrabold font-masthead text-[var(--ink-primary)]">
+                      {analytics.uniqueVisitors.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-[var(--ink-muted)] mt-1">Distinct reader browsers</div>
+                  </div>
+
+                  <div className="bg-white border border-[var(--rule-hairline)] p-4">
+                    <div className="flex items-center justify-between text-xs uppercase tracking-wider text-[var(--ink-muted)] font-bold">
+                      <span>Today&apos;s Views</span>
+                      <BarChart3 className="w-4 h-4 text-emerald-700" />
+                    </div>
+                    <div className="mt-2 text-3xl font-extrabold font-masthead text-[var(--ink-primary)]">
+                      {analytics.todayViews.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-[var(--ink-muted)] mt-1">
+                      {analytics.todayUnique} unique readers today
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-[var(--rule-hairline)] p-4">
+                    <div className="flex items-center justify-between text-xs uppercase tracking-wider text-[var(--ink-muted)] font-bold">
+                      <span>Top Device &amp; Country</span>
+                      <MonitorSmartphone className="w-4 h-4 text-[var(--brand-navy)]" />
+                    </div>
+                    <div className="mt-2 text-xl font-bold text-[var(--ink-primary)]">
+                      {analytics.deviceBreakdown[0]?.label || 'Desktop'} ·{' '}
+                      {analytics.countryBreakdown[0]?.label || 'Local'}
+                    </div>
+                    <div className="text-xs text-[var(--ink-muted)] mt-1">
+                      Primary audience profile
+                    </div>
+                  </div>
+                </div>
+
+                {/* 7-Day Traffic + Breakdown Panels */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-5 bg-white border border-[var(--rule-hairline)] p-5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-navy)] mb-4">
+                      Last 7 Days Traffic
+                    </h3>
+                    <div className="flex items-end gap-2 h-36 border-b border-[var(--rule-hairline)] pb-2">
+                      {(() => {
+                        const maxViews = Math.max(1, ...analytics.dailySeries.map((d) => d.views));
+                        return analytics.dailySeries.map((day) => {
+                          const heightPct = Math.max(8, Math.round((day.views / maxViews) * 100));
+                          return (
+                            <div key={day.date} className="flex-1 flex flex-col items-center gap-1">
+                              <span className="text-[11px] font-bold text-[var(--ink-primary)]">
+                                {day.views}
+                              </span>
+                              <div
+                                className="w-full max-w-[32px] bg-[var(--brand-navy)] rounded-t"
+                                style={{ height: `${heightPct}%` }}
+                                title={`${day.date}: ${day.views} views`}
+                              />
+                              <span className="text-[10px] text-[var(--ink-muted)]">
+                                {day.date.slice(5)}
+                              </span>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="bg-white border border-[var(--rule-hairline)] p-4">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-navy)] mb-3">
+                        Where Readers Came From
+                      </h3>
+                      <ul className="space-y-2 text-xs">
+                        {analytics.sourceBreakdown.slice(0, 5).map((item) => (
+                          <li key={item.label} className="flex justify-between gap-2">
+                            <span className="truncate font-medium">{item.label}</span>
+                            <span className="font-bold">{item.count}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="bg-white border border-[var(--rule-hairline)] p-4">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-navy)] mb-3">
+                        Devices Used
+                      </h3>
+                      <ul className="space-y-2 text-xs">
+                        {analytics.deviceBreakdown.map((item) => (
+                          <li key={item.label} className="flex justify-between gap-2">
+                            <span className="font-medium">{item.label}</span>
+                            <span className="font-bold">{item.count}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="bg-white border border-[var(--rule-hairline)] p-4">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-navy)] mb-3 flex items-center gap-1">
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>Locations</span>
+                      </h3>
+                      <ul className="space-y-2 text-xs">
+                        {analytics.countryBreakdown.slice(0, 5).map((item) => (
+                          <li key={item.label} className="flex justify-between gap-2">
+                            <span className="font-medium">{item.label}</span>
+                            <span className="font-bold">{item.count}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top Articles + Recent Visitor Log */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-5 bg-white border border-[var(--rule-hairline)] p-5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-crimson)] mb-3">
+                      Most Read Articles
+                    </h3>
+                    <ol className="space-y-3 text-sm">
+                      {[...articles]
+                        .sort((a, b) => b.views - a.views)
+                        .slice(0, 6)
+                        .map((art, i) => (
+                          <li key={art.id} className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-2 min-w-0">
+                              <span className="font-bold text-[var(--brand-navy)]">{i + 1}.</span>
+                              <span className="line-clamp-2 font-medium">{art.title}</span>
+                            </div>
+                            <span className="shrink-0 text-xs font-bold px-2 py-0.5 bg-[var(--paper-warm)] border border-[var(--rule-hairline)] rounded">
+                              {art.views.toLocaleString()} views
+                            </span>
+                          </li>
+                        ))}
+                    </ol>
+                  </div>
+
+                  <div className="lg:col-span-7 bg-white border border-[var(--rule-hairline)] p-5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-navy)] mb-3">
+                      Recent Visitor Activity Log
+                    </h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="border-b border-[var(--rule-strong)] text-[var(--ink-muted)] uppercase">
+                            <th className="py-2 pr-3">Page / Article</th>
+                            <th className="py-2 px-2">Location</th>
+                            <th className="py-2 px-2">Device</th>
+                            <th className="py-2 px-2">Source</th>
+                            <th className="py-2 pl-2 text-right">Time</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--rule-hairline)]">
+                          {analytics.recentVisits.map((visit) => (
+                            <tr key={visit.id}>
+                              <td className="py-2.5 pr-3 max-w-[200px] truncate font-medium">
+                                {visit.articleTitle || visit.path}
+                              </td>
+                              <td className="py-2.5 px-2 whitespace-nowrap">
+                                {visit.city}, {visit.country}
+                              </td>
+                              <td className="py-2.5 px-2 whitespace-nowrap">
+                                {visit.device} ({visit.browser})
+                              </td>
+                              <td className="py-2.5 px-2 whitespace-nowrap">{visit.source}</td>
+                              <td className="py-2.5 pl-2 text-right whitespace-nowrap text-[var(--ink-muted)]">
+                                {new Date(visit.createdAt).toLocaleString('en-IN', {
+                                  month: 'short',
+                                  day: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-[#f4f7fa] border border-[var(--brand-navy)]/30 p-4 text-xs text-[var(--ink-secondary)] leading-relaxed">
+                  <strong>Privacy &amp; External Tools Note:</strong> Websites never reveal a reader&apos;s personal name or phone number unless they submit a form. For deeper real-time reports (Google Search keywords, age/interest demographics, and ad earnings), connect free <strong>Google Analytics 4</strong> in the <em>AdSense &amp; Site Settings</em> tab and check your <strong>Google AdSense</strong> &amp; <strong>Vercel Analytics</strong> dashboards.
+                </div>
+              </>
+            ) : (
+              <div className="bg-white border border-[var(--rule-hairline)] p-8 text-center text-sm text-[var(--ink-muted)]">
+                Loading visitor statistics...
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: ADSENSE & SITE SETTINGS */}
         {activeTab === 'settings' && (
           <form
             onSubmit={handleSaveSettings}
@@ -921,6 +1195,22 @@ export function AdminStudioClient({
                   placeholder="ca-pub-1234567890123456"
                   className="w-full px-3 py-2 text-sm font-mono border border-[var(--rule-hairline)] rounded"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase mb-1">
+                  Google Analytics 4 Measurement ID (Optional, Free)
+                </label>
+                <input
+                  type="text"
+                  value={settings.gaMeasurementId || ''}
+                  onChange={(e) => setSettings({ ...settings, gaMeasurementId: e.target.value })}
+                  placeholder="G-XXXXXXXXXX"
+                  className="w-full px-3 py-2 text-sm font-mono border border-[var(--rule-hairline)] rounded"
+                />
+                <p className="text-[11px] text-[var(--ink-muted)] mt-1">
+                  Paste your free Google Analytics 4 ID to unlock full real-time Google traffic &amp; keyword reports alongside the built-in Visitors tab.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
